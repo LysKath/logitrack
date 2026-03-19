@@ -1,0 +1,234 @@
+<div class="app-wrapper d-flex w-100">
+
+  <div class="sidebar" [class.closed]="menuFechado">
+
+  <div>
+    <div class="d-flex align-items-center p-3" [style.justify-content]="menuFechado ? 'center' : 'space-between'">
+      <h5 *ngIf="!menuFechado">LogiTrack</h5>
+      <button (click)="toggleMenu()">☰</button>
+    </div>
+
+    <ul class="menu-list mt-2">
+      <li class="menu-item active">
+        <span>📊</span>
+        <span *ngIf="!menuFechado">Dashboard</span>
+      </li>
+      <li class="menu-item" (click)="abrirModalNovo()">
+        <span>➕</span>
+        <span *ngIf="!menuFechado">Nova Manutenção</span>
+      </li>
+    </ul>
+  </div>
+
+  <div class="sidebar-footer" *ngIf="!menuFechado">
+    <h6>LogiTrack LTDA</h6>
+    <div>✉️ logitracksac@logitrack.com.br</div>
+    <div>📞 (81) 99999-9999</div>
+  </div>
+
+</div>
+
+  <div class="main-content flex-grow-1">
+
+    <div *ngIf="loading" class="d-flex justify-content-center align-items-center" style="height: 80vh;">
+      <div class="text-center">
+        <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem;"></div>
+        <p class="mt-2 text-primary font-weight-bold">Carregando LogiTrack...</p>
+      </div>
+    </div>
+
+    <div class="container-fluid px-3" *ngIf="!loading && data">
+      
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3 class="fw-bold text-dark">Dashboard de Frota</h3>
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-primary" (click)="carregarDados()">
+            🔄
+            </button>
+
+            <button class="btn btn-outline-danger" (click)="logout()">
+            🚪
+            </button>
+        </div>
+    </div>
+      <div class="row mb-4">
+        <div class="col-md-6 mb-3">
+          <div class="card text-white bg-primary p-4 shadow border-0 rounded-3">
+            <h6 class="text-uppercase opacity-75">Total KM Frota</h6>
+            <h2 class="mb-0 fw-bold">{{ data.totalKm | number:'1.1-2' }} km</h2>
+          </div>
+        </div>
+        <div class="col-md-6 mb-3">
+          <div class="card text-white bg-success p-4 shadow border-0 rounded-3">
+            <h6 class="text-uppercase opacity-75">Gasto Mensal Estimado</h6>
+            <h2 class="mb-0 fw-bold">{{ data.projecaoFinanceira | currency:'BRL':'symbol':'1.2-2' }}</h2>
+          </div>
+        </div>
+      </div>
+
+      <div class="row mb-4">
+        <div class="col-md-8 mb-3">
+          <div class="card p-4 shadow-sm border-0 rounded-3 h-100">
+            <h6 class="fw-bold text-secondary mb-3">Ranking de Utilização (KM por Veículo)</h6>
+            <div style="position: relative; height:300px;">
+               <canvas id="grafico"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-4 mb-3">
+          <div class="card p-4 shadow-sm border-0 rounded-3 h-100">
+            <h6 class="fw-bold text-secondary mb-3">Viagens por Categoria</h6>
+            <ul class="list-group list-group-flush">
+              <li *ngFor="let v of data?.volumeCategoria" class="list-group-item d-flex justify-content-between align-items-center px-0">
+                <span class="fw-semibold">{{ v[0] }}</span> 
+                <span class="badge bg-primary rounded-pill px-3 py-2">{{ v[1] }} viagens</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    <div class="mb-3">
+    <input 
+        type="text"
+        class="form-control"
+        placeholder="🔎 Buscar por veículo, serviço, status ou data..."
+        [(ngModel)]="filtro"
+        (input)="onFiltroChange()"
+    >
+    </div>
+      <div class="card p-4 shadow-sm border-0 rounded-3 mb-5">
+        <h6 class="fw-bold text-secondary mb-3">📅 Cronograma de Manutenção</h6>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle">
+            <thead class="table-light">
+              <tr>
+                <th class="text-secondary">Serviço</th>
+                <th class="text-secondary">Data Prevista</th>
+                <th class="text-secondary">Veículo</th>
+                <th class="text-secondary">Status</th>
+                <th class="text-end">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let m of manutencoesPaginadas">
+                <td class="fw-semibold text-dark">{{ m.tipoServico }}</td>
+                <td>{{ m.dataInicio | date:'dd/MM/yyyy' }}</td>
+                <td><span class="text-muted">{{ m.veiculo?.modelo }} ({{ m.veiculo?.placa }})</span></td>
+                <td>
+                    <span class="badge"
+                    [ngClass]="{
+                        'bg-warning': m.status === 'PENDENTE',
+                        'bg-info': m.status === 'EM_REALIZACAO',
+                        'bg-success': m.status === 'CONCLUIDA'
+                    }">
+                    {{ m.status }}
+                    </span>
+                </td>
+                 <td class="text-end">
+                    <button class="btn btn-sm btn-outline-primary me-2" (click)="editar(m)">
+                    ✏️
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger" (click)="excluir(m.id)">
+                    🗑️
+                    </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="d-flex justify-content-end mt-3">
+        <ul class="pagination pagination-sm mb-0">
+
+            <li class="page-item" [class.disabled]="paginaAtual === 1">
+            <button class="page-link" (click)="paginaAnterior()">‹</button>
+            </li>
+
+            <li 
+            class="page-item"
+            *ngFor="let p of paginas"
+            [class.active]="p === paginaAtual">
+
+            <button class="page-link" (click)="irParaPagina(p)">
+                {{ p }}
+            </button>
+            </li>
+
+            <li class="page-item" [class.disabled]="paginaAtual === totalPaginas">
+            <button class="page-link" (click)="proximaPagina()">›</button>
+            </li>
+
+        </ul>
+
+        </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" *ngIf="modalAberto">
+  <div class="modal-dialog modal-lg" style="width: 100%; max-width: 700px;">
+    <div class="modal-content border-0 shadow-lg rounded-3">
+      
+      <div class="modal-header bg-light border-bottom p-4">
+        <h5 class="modal-title fw-bold text-primary">Agendar Nova Manutenção</h5>
+        <button type="button" class="btn-close" (click)="fecharModal()"></button>
+      </div>
+
+      <div class="modal-body p-4">
+        <div class="row g-3">
+          <div class="col-md-12">
+            <label class="form-label fw-semibold text-secondary">* Selecionar Veículo:</label>
+            <div class="d-flex gap-2">
+              <input [(ngModel)]="buscaVeiculo" placeholder="Filtre digitando o modelo..." class="form-control" style="width: 40%;">
+              <select [(ngModel)]="form.veiculoId" class="form-select flex-grow-1">
+                <option [ngValue]="null">Selecione na lista...</option>
+                <option *ngFor="let v of veiculosFiltrados()" [value]="v.id">
+                  {{ v.modelo }} - {{ v.placa }}
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <div class="col-md-6 mt-4">
+            <label class="form-label fw-semibold text-secondary">Data de Início:</label>
+            <input type="date" [(ngModel)]="form.dataInicio" class="form-control bg-light">
+          </div>
+          
+          <div class="col-md-6 mt-4">
+            <label class="form-label fw-semibold text-secondary">Previsão de Fim:</label>
+            <input type="date" [(ngModel)]="form.dataFinalizacao" class="form-control bg-light">
+          </div>
+
+          <div class="col-md-6 mt-4">
+            <label class="form-label fw-semibold text-secondary">* Tipo de Serviço:</label>
+            <input [(ngModel)]="form.tipoServico" placeholder="Ex: Troca de Óleo, Pneus..." class="form-control">
+          </div>
+
+          <div class="col-md-6 mt-4">
+            <label class="form-label fw-semibold text-secondary">Custo Estimado (R$):</label>
+            <input type="number" [(ngModel)]="form.custoEstimado" class="form-control" placeholder="0.00">
+          </div>
+
+          <div class="col-md-12 mt-4 mb-2">
+            <label class="form-label fw-semibold text-secondary">Status Inicial:</label>
+            <select [(ngModel)]="form.status" class="form-select w-50">
+              <option value="PENDENTE">⏳ Pendente</option>
+              <option value="EM_REALIZACAO">🛠️ Em Realização</option>
+              <option value="CONCLUIDA">✅ Concluída</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-top text-end">
+          <small class="text-muted float-start mt-2">* Campos Obrigatórios</small>
+        </div>
+      </div>
+
+      <div class="modal-footer bg-light border-top p-3 d-flex justify-content-end gap-2">
+        <button (click)="fecharModal()" class="btn btn-outline-secondary px-4 fw-semibold">Fechar</button>
+        <button (click)="salvar()" class="btn" [ngClass]="editandoId ? 'btn-danger' : 'btn-primary'"> {{ editandoId ? 'Atualizar' : 'Salvar' }}</button>
+      </div>
+    </div>
+  </div>
+</div>

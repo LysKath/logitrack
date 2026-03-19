@@ -1,0 +1,36 @@
+<div class="login-container">
+
+  <div class="login-card">
+
+    <h3 class="title">LogiTrack</h3>
+    <p class="subtitle">Acesso ao sistema</p>
+
+    <input 
+      type="text"
+      placeholder="Usuário"
+      [(ngModel)]="user.username"
+      class="form-control mb-3"
+    >
+
+    <input 
+      type="password"
+      placeholder="Senha"
+      [(ngModel)]="user.password"
+      class="form-control mb-3"
+    >
+
+    <div *ngIf="erro" class="text-danger mb-2">
+      {{ erro }}
+    </div>
+
+    <button class="btn btn-primary w-100" (click)="login()" [disabled]="loading">
+
+      <span *ngIf="!loading">Entrar</span>
+
+      <span *ngIf="loading" class="spinner-border spinner-border-sm"></span>
+
+    </button>
+
+  </div>
+
+</div>
